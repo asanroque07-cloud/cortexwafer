@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BOARD_TYPES, boardNoun } from './types';
 import type { AiResponse, BoardType, ChatMessage, PlacedComponent } from './types';
 import { getDef } from './data/catalog';
-import { findFreeSpot, layoutTypes } from './lib/layout';
+import { findFreeSpot, findOverlaps, layoutTypes } from './lib/layout';
 import { checkDesign } from './lib/rules';
 import { AiPanel } from './components/AiPanel';
 import { BoardCanvas } from './components/BoardCanvas';
@@ -27,7 +27,7 @@ interface SavedState {
 function loadSaved(): SavedState {
   const fallback: SavedState = {
     boardType: 'motherboard',
-    title: 'Untitled Motherboard',
+    title: 'Untitled Board',
     placed: [],
   };
   try {
@@ -66,31 +66,17 @@ function loadSaved(): SavedState {
   }
 }
 
-const SUGGESTIONS: Record<BoardType, string[]> = {
-  motherboard: [
-    'Build a gaming motherboard',
-    'Build a creator workstation motherboard',
-    'Build a budget office PC',
-    'What does the VRM do?',
-  ],
-  controller: [
-    'Build a robot controller',
-    'Build a smart home relay controller',
-    'Build a plant watering controller',
-    'What does a relay do?',
-  ],
-  gadget: [
-    'Build a camera gadget with a touchscreen',
-    'Build a pocket gadget with GPS',
-    'Build a doorbell camera gadget',
-    'What does an OLED display do?',
-  ],
-};
+const SUGGESTIONS: string[] = [
+  'Build a gaming motherboard',
+  'Build a robot controller',
+  'Build a camera gadget with a touchscreen',
+  'What does the VRM do?',
+];
 
 const GREETING: ChatMessage = {
   id: 'greeting',
   role: 'assistant',
-  text: 'Hi! I am your build assistant. Tell me what you want to make, for example a gaming motherboard or a robot controller. I will place the parts on the board and explain what each one does.',
+  text: 'Hi! I am your build assistant. Tell me what you want to make, for example a gaming motherboard, a robot controller or a camera gadget. I will place the parts on the board and explain what each one does.',
 };
 
 export default function App() {
@@ -148,21 +134,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedUid]);
 
-  function changeBoard(next: BoardType) {
-    if (next === boardType) return;
-    if (
-      placed.length > 0 &&
-      !window.confirm(`Switching to ${boardNoun(next)} clears the current board. Continue?`)
-    ) {
-      return;
-    }
-    setBoardType(next);
-    setPlaced([]);
-    setTitle(`Untitled ${boardNoun(next)}`);
-    setSelectedUid(null);
-    setPreviewType(null);
-  }
-
   function clearBoard() {
     if (placed.length === 0) return;
     if (!window.confirm('Clear all parts from the board?')) return;
@@ -173,7 +144,7 @@ export default function App() {
 
   function addPart(type: string, x: number, y: number) {
     const def = getDef(type);
-    if (!def || !def.boards.includes(boardType)) return;
+    if (!def) return;
     const uid = nextId();
     setPlaced((prev) => [...prev, { uid, type, x, y }]);
     setSelectedUid(uid);
@@ -183,7 +154,6 @@ export default function App() {
   function addPartAtFreeSpot(type: string) {
     const def = getDef(type);
     if (!def) return;
-    if (!def.boards.includes(boardType)) return;
     const pos = findFreeSpot(placedRef.current, def.w, def.h);
     addPart(type, pos.x, pos.y);
   }
@@ -257,10 +227,7 @@ export default function App() {
         const planBoard: BoardType = BOARD_TYPES.some((b) => b.id === data.plan!.boardType)
           ? data.plan!.boardType
           : boardType;
-        const valid = data.plan.components.filter((t) => {
-          const d = getDef(t);
-          return Boolean(d) && d!.boards.includes(planBoard);
-        });
+        const valid = data.plan.components.filter((t) => Boolean(getDef(t)));
         applied = layoutTypes(valid).map((item) => ({
           uid: nextId(),
           type: item.type,
@@ -314,7 +281,10 @@ export default function App() {
     }
   }
 
-  const checks = checkDesign(boardType, placed.map((p) => p.type));
+  const checks = checkDesign(
+    placed.map((p) => p.type),
+    findOverlaps(placed).length,
+  );
   const engineLabel =
     serverAi?.engine === 'openai' ? `OpenAI · ${serverAi.model}` : 'Built-in AI';
   const engineTitle =
@@ -335,22 +305,6 @@ export default function App() {
           </span>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="Board type">
-          {BOARD_TYPES.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              role="tab"
-              aria-selected={boardType === b.id}
-              className={boardType === b.id ? 'is-active' : ''}
-              onClick={() => changeBoard(b.id)}
-              title={b.blurb}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
-
         <div className="topbar-actions">
           <button type="button" className="btn btn-ghost" onClick={clearBoard} disabled={placed.length === 0}>
             Clear
@@ -363,7 +317,7 @@ export default function App() {
       </header>
 
       <main className="workspace">
-        <Palette boardType={boardType} query={query} onQueryChange={setQuery} onAdd={addPartAtFreeSpot} />
+        <Palette query={query} onQueryChange={setQuery} onAdd={addPartAtFreeSpot} />
 
         <section className="stage-col" aria-label="Board workspace">
           <div className="stage-toolbar">
@@ -376,7 +330,6 @@ export default function App() {
                 aria-label="Board title"
                 spellCheck={false}
               />
-              <span className="type-chip">{BOARD_TYPES.find((b) => b.id === boardType)?.label}</span>
             </div>
             <div className="stage-hint">
               <span>Drag parts to move</span>
@@ -387,7 +340,6 @@ export default function App() {
 
           <BoardCanvas
             placed={placed}
-            boardType={boardType}
             title={title}
             selectedUid={selectedUid}
             onSelect={selectPart}
@@ -429,7 +381,7 @@ export default function App() {
             thinking={thinking}
             engineLabel={engineLabel}
             engineTitle={engineTitle}
-            suggestions={SUGGESTIONS[boardType]}
+            suggestions={SUGGESTIONS}
             onSend={sendMessage}
           />
         </div>

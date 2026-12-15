@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { CATEGORIES, getDef } from '../data/catalog';
 import type { PlacedComponent } from '../types';
 import { Icon } from './Icon';
+import { LearnPanel } from './LearnPanel';
+import { PlayPanel } from './PlayPanel';
 
 interface InspectorProps {
   placed: PlacedComponent[];
@@ -12,6 +15,8 @@ interface InspectorProps {
   onAddType: (type: string) => void;
 }
 
+type Tab = 'parts' | 'learn' | 'play';
+
 export function Inspector({
   placed,
   selectedUid,
@@ -21,22 +26,63 @@ export function Inspector({
   onBack,
   onAddType,
 }: InspectorProps) {
+  const [tab, setTab] = useState<Tab>('parts');
+
+  useEffect(() => {
+    if (selectedUid || previewType) setTab('parts');
+  }, [selectedUid, previewType]);
+
   const part = selectedUid ? placed.find((p) => p.uid === selectedUid) : undefined;
   const def = part ? getDef(part.type) : previewType ? getDef(previewType) : undefined;
   const isPreview = !part && Boolean(def);
 
-  if (def) {
-    return (
-      <section className="panel inspector" aria-label="Part inspector">
-        <div className="panel-head">
-          <span className="panel-kicker">INSPECTOR</span>
-          {placed.length > 0 && (
+  return (
+    <section className="panel inspector" aria-label="Build tools">
+      <div className="panel-head inspector-head">
+        <div className="info-tabs" role="tablist" aria-label="Build tools">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'parts'}
+            className={tab === 'parts' ? 'is-active' : ''}
+            onClick={() => setTab('parts')}
+          >
+            Parts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'learn'}
+            className={tab === 'learn' ? 'is-active' : ''}
+            onClick={() => setTab('learn')}
+          >
+            Learn
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'play'}
+            className={tab === 'play' ? 'is-active' : ''}
+            onClick={() => setTab('play')}
+          >
+            Play
+          </button>
+        </div>
+        {tab === 'parts' &&
+          (def && placed.length > 0 ? (
             <button type="button" className="back-btn" onClick={onBack}>
               <Icon name="back" size={14} />
               All parts
             </button>
-          )}
-        </div>
+          ) : (
+            <span className="count-pill">{placed.length} parts</span>
+          ))}
+      </div>
+
+      {tab === 'learn' && <LearnPanel placed={placed} onSelect={onSelect} />}
+      {tab === 'play' && <PlayPanel placed={placed} />}
+
+      {tab === 'parts' && def && (
         <div className="inspector-body">
           <div className="insp-hero" style={{ ['--tone' as string]: def.accent }}>
             <span className="insp-icon">
@@ -98,60 +144,56 @@ export function Inspector({
             </div>
           )}
         </div>
-      </section>
-    );
-  }
+      )}
 
-  return (
-    <section className="panel inspector" aria-label="Part inspector">
-      <div className="panel-head">
-        <span className="panel-kicker">INSPECTOR</span>
-        <span className="count-pill">{placed.length} parts</span>
-      </div>
-      <div className="inspector-body">
-        {placed.length === 0 ? (
-          <div className="insp-empty">
-            <span className="insp-empty-icon">
-              <Icon name="cpu" size={24} />
-            </span>
-            <h3>No parts yet</h3>
-            <p>
-              Drag a part from the library onto the board, or ask the AI builder. Select any part to read
-              what it does.
-            </p>
-          </div>
-        ) : (
-          <>
-            <p className="insp-list-note">Every part on this board and what it does. Click one for full specs.</p>
-            <div className="parts-list">
-              {placed.map((p) => {
-                const d = getDef(p.type);
-                if (!d) return null;
-                return (
-                  <button
-                    key={p.uid}
-                    type="button"
-                    className="part-row"
-                    style={{ ['--tone' as string]: d.accent }}
-                    onClick={() => onSelect(p.uid)}
-                  >
-                    <span className="part-row-icon">
-                      <Icon name={d.icon} size={18} />
-                    </span>
-                    <span className="part-row-body">
-                      <span className="part-row-top">
-                        <span className="part-row-name">{d.name}</span>
-                        <span className="part-row-role">{d.role}</span>
-                      </span>
-                      <span className="part-row-summary">{d.summary}</span>
-                    </span>
-                  </button>
-                );
-              })}
+      {tab === 'parts' && !def && (
+        <div className="inspector-body">
+          {placed.length === 0 ? (
+            <div className="insp-empty">
+              <span className="insp-empty-icon">
+                <Icon name="cpu" size={24} />
+              </span>
+              <h3>No parts yet</h3>
+              <p>
+                Drag a part from the library onto the board, or ask the AI builder. Select any part to
+                read what it does.
+              </p>
             </div>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <p className="insp-list-note">
+                Every part on this board and what it does. Click one for full specs.
+              </p>
+              <div className="parts-list">
+                {placed.map((p) => {
+                  const d = getDef(p.type);
+                  if (!d) return null;
+                  return (
+                    <button
+                      key={p.uid}
+                      type="button"
+                      className="part-row"
+                      style={{ ['--tone' as string]: d.accent }}
+                      onClick={() => onSelect(p.uid)}
+                    >
+                      <span className="part-row-icon">
+                        <Icon name={d.icon} size={18} />
+                      </span>
+                      <span className="part-row-body">
+                        <span className="part-row-top">
+                          <span className="part-row-name">{d.name}</span>
+                          <span className="part-row-role">{d.role}</span>
+                        </span>
+                        <span className="part-row-summary">{d.summary}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

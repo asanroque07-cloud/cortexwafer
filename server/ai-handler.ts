@@ -338,11 +338,12 @@ function chooseTemplate(text: string, current: BoardType): { template: Template;
   return { template: fallback, score: 0 };
 }
 
-function findExtraParts(text: string, boardType: BoardType): string[] {
+function findExtraParts(text: string, boardType?: BoardType): string[] {
   const ids: string[] = [];
   for (const [re, id] of EXTRA_HINTS) {
     const def = getDef(id);
-    if (!def || !def.boards.includes(boardType)) continue;
+    if (!def) continue;
+    if (boardType && !def.boards.includes(boardType)) continue;
     if (re.test(text) && !ids.includes(id)) ids.push(id);
   }
   return ids;
@@ -486,8 +487,8 @@ function localAnswer(req: AiRequest): AiResponse {
 
   // Modify the board that is already on the canvas.
   if (modifying) {
-    const base = unique(placedTypes.filter((t) => getDef(t)?.boards.includes(boardType)));
-    const added = extras.filter((e) => !base.includes(e));
+    const base = unique(placedTypes);
+    const added = findExtraParts(text).filter((e) => !base.includes(e));
     if (added.length > 0) {
       const names = added.map((id) => getDef(id)!.name);
       const notes = added.map((id) => {
