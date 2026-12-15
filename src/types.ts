@@ -1,5 +1,19 @@
 export type BoardType = 'motherboard' | 'controller' | 'gadget';
 
+export type BoardShape = 'rect' | 'rounded' | 'chamfer';
+
+export interface BoardConfig {
+  /** Preset id: 'atx' | 'matx' | 'itx' | 'custom'. */
+  preset: string;
+  /** Board width in millimetres. */
+  width: number;
+  /** Board height in millimetres. */
+  height: number;
+  shape: BoardShape;
+  /** Corner radius or corner cut in millimetres. */
+  corner: number;
+}
+
 export type Category =
   | 'compute'
   | 'memory'

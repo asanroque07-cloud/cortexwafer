@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CATEGORIES, getDef } from '../data/catalog';
-import type { PlacedComponent } from '../types';
+import type { BoardConfig, PlacedComponent } from '../types';
+import { BoardPanel } from './BoardPanel';
 import { Icon } from './Icon';
 import { LearnPanel } from './LearnPanel';
 import { PlayPanel } from './PlayPanel';
 
 interface InspectorProps {
+  board: BoardConfig;
   placed: PlacedComponent[];
   selectedUid: string | null;
   previewType: string | null;
@@ -13,11 +15,14 @@ interface InspectorProps {
   onRemove: (uid: string) => void;
   onBack: () => void;
   onAddType: (type: string) => void;
+  onBoardChange: (next: BoardConfig) => void;
+  onBoardReset: () => void;
 }
 
-type Tab = 'parts' | 'learn' | 'play';
+type Tab = 'parts' | 'board' | 'learn' | 'play';
 
 export function Inspector({
+  board,
   placed,
   selectedUid,
   previewType,
@@ -25,6 +30,8 @@ export function Inspector({
   onRemove,
   onBack,
   onAddType,
+  onBoardChange,
+  onBoardReset,
 }: InspectorProps) {
   const [tab, setTab] = useState<Tab>('parts');
 
@@ -48,6 +55,15 @@ export function Inspector({
             onClick={() => setTab('parts')}
           >
             Parts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'board'}
+            className={tab === 'board' ? 'is-active' : ''}
+            onClick={() => setTab('board')}
+          >
+            Board
           </button>
           <button
             type="button"
@@ -77,10 +93,16 @@ export function Inspector({
           ) : (
             <span className="count-pill">{placed.length} parts</span>
           ))}
+        {tab === 'board' && (
+          <span className="count-pill">
+            {board.width} × {board.height} mm
+          </span>
+        )}
       </div>
 
+      {tab === 'board' && <BoardPanel board={board} onChange={onBoardChange} onReset={onBoardReset} />}
       {tab === 'learn' && <LearnPanel placed={placed} onSelect={onSelect} />}
-      {tab === 'play' && <PlayPanel placed={placed} />}
+      {tab === 'play' && <PlayPanel placed={placed} board={board} />}
 
       {tab === 'parts' && def && (
         <div className="inspector-body">
@@ -155,8 +177,8 @@ export function Inspector({
               </span>
               <h3>No parts yet</h3>
               <p>
-                Drag a part from the library onto the board, or ask the AI builder. Select any part to
-                read what it does.
+                Drag a part from the library onto a socket on the board, or ask the AI builder.
+                Select any part to read what it does.
               </p>
             </div>
           ) : (
