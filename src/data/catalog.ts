@@ -1229,3 +1229,15 @@ export function searchComponents(boardType: BoardType, query: string): Component
       .includes(q),
   );
 }
+
+/** Search the full catalog. Any part can go on the board, with no board type limit. */
+export function searchAllComponents(query: string): ComponentDef[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return CATALOG;
+  return CATALOG.filter((c) =>
+    [c.name, c.shortName ?? '', c.role, c.summary, c.id, ...(c.aliases ?? [])]
+      .join(' ')
+      .toLowerCase()
+      .includes(q),
+  );
+}

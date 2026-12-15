@@ -78,6 +78,33 @@ export function layoutTypes(types: string[]): { type: string; x: number; y: numb
   });
 }
 
+/**
+ * Find pairs of placed parts that overlap on the board. Overlapping parts can
+ * touch each other's pins and make a short circuit.
+ */
+export function findOverlaps(
+  placed: { type: string; x: number; y: number }[],
+): { a: string; b: string }[] {
+  const boxes = placed
+    .map((p) => {
+      const d = getDef(p.type);
+      return d ? { id: p.type, x: p.x, y: p.y, w: d.w, h: d.h } : null;
+    })
+    .filter((b): b is { id: string; x: number; y: number; w: number; h: number } => Boolean(b));
+
+  const pairs: { a: string; b: string }[] = [];
+  for (let i = 0; i < boxes.length; i += 1) {
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (overlapX > 6 && overlapY > 6) pairs.push({ a: a.id, b: b.id });
+    }
+  }
+  return pairs;
+}
+
 /** Find a free grid spot for a new part (used when a palette item is clicked). */
 export function findFreeSpot(
   placed: { type: string; x: number; y: number }[],

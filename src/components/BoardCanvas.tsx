@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { getDef } from '../data/catalog';
 import { STAGE_H, STAGE_W, clampPos } from '../lib/layout';
-import type { BoardType, PlacedComponent } from '../types';
+import type { PlacedComponent } from '../types';
 import { Icon } from './Icon';
 
 const DRAG_MIME = 'application/x-circuit-part';
 
 interface BoardCanvasProps {
   placed: PlacedComponent[];
-  boardType: BoardType;
   title: string;
   selectedUid: string | null;
   onSelect: (uid: string | null) => void;
@@ -105,7 +104,6 @@ function PcbArt({ title }: { title: string }) {
 
 export function BoardCanvas({
   placed,
-  boardType,
   title,
   selectedUid,
   onSelect,
@@ -187,7 +185,7 @@ export function BoardCanvas({
     setDropActive(false);
     const type = event.dataTransfer.getData(DRAG_MIME) || event.dataTransfer.getData('text/plain');
     const def = getDef(type);
-    if (!def || !def.boards.includes(boardType)) return;
+    if (!def) return;
     const p = toStage(event.clientX, event.clientY);
     const pos = clampPos(p.x - def.w / 2, p.y - def.h / 2, def.w, def.h);
     onAdd(def.id, pos.x, pos.y);
@@ -267,7 +265,7 @@ export function BoardCanvas({
                 </span>
                 <strong>Drop parts here</strong>
                 <p>
-                  Drag a part from the library, or ask the AI builder to make a whole board for you.
+                  Drag a part from the library, or ask the AI builder to make hardware for you.
                 </p>
               </div>
             </div>

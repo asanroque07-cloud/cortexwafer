@@ -1,9 +1,8 @@
-import { CATEGORIES, CATEGORY_ORDER, searchComponents } from '../data/catalog';
-import type { BoardType, ComponentDef } from '../types';
+import { CATEGORIES, CATEGORY_ORDER, searchAllComponents } from '../data/catalog';
+import type { ComponentDef } from '../types';
 import { Icon } from './Icon';
 
 interface PaletteProps {
-  boardType: BoardType;
   query: string;
   onQueryChange: (value: string) => void;
   onAdd: (type: string) => void;
@@ -11,8 +10,8 @@ interface PaletteProps {
 
 const DRAG_MIME = 'application/x-circuit-part';
 
-export function Palette({ boardType, query, onQueryChange, onAdd }: PaletteProps) {
-  const items = searchComponents(boardType, query);
+export function Palette({ query, onQueryChange, onAdd }: PaletteProps) {
+  const items = searchAllComponents(query);
   const grouped = CATEGORY_ORDER.map((cat) => ({
     cat,
     items: items.filter((c) => c.category === cat),
@@ -42,7 +41,7 @@ export function Palette({ boardType, query, onQueryChange, onAdd }: PaletteProps
             aria-label="Search parts"
           />
         </label>
-        <p className="palette-hint">Drag a part onto the board, or click it to add.</p>
+        <p className="palette-hint">Drag any part onto the board, or click it to add. Mix parts freely to make any kind of hardware.</p>
       </div>
 
       <div className="palette-list">
