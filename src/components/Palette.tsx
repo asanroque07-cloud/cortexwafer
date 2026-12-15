@@ -6,11 +6,12 @@ interface PaletteProps {
   query: string;
   onQueryChange: (value: string) => void;
   onAdd: (type: string) => void;
+  onDragType: (type: string | null) => void;
 }
 
 const DRAG_MIME = 'application/x-circuit-part';
 
-export function Palette({ query, onQueryChange, onAdd }: PaletteProps) {
+export function Palette({ query, onQueryChange, onAdd, onDragType }: PaletteProps) {
   const items = searchAllComponents(query);
   const grouped = CATEGORY_ORDER.map((cat) => ({
     cat,
@@ -21,6 +22,7 @@ export function Palette({ query, onQueryChange, onAdd }: PaletteProps) {
     event.dataTransfer.setData(DRAG_MIME, def.id);
     event.dataTransfer.setData('text/plain', def.id);
     event.dataTransfer.effectAllowed = 'copy';
+    onDragType(def.id);
   }
 
   return (
@@ -68,6 +70,7 @@ export function Palette({ query, onQueryChange, onAdd }: PaletteProps) {
                   className="palette-item"
                   draggable
                   onDragStart={(e) => handleDragStart(e, def)}
+                  onDragEnd={() => onDragType(null)}
                   onClick={() => onAdd(def.id)}
                   title={`${def.name} — drag onto the board or click to add`}
                   style={{ ['--tone' as string]: def.accent }}

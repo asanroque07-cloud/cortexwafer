@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { simulateDesign, type PlayOutcome, type PlayResult } from '../lib/simulate';
-import type { PlacedComponent } from '../types';
+import type { BoardConfig, PlacedComponent } from '../types';
 import { Icon } from './Icon';
 
 interface PlayPanelProps {
   placed: PlacedComponent[];
+  board: BoardConfig;
 }
 
 const RESULT_META: Record<PlayResult, { icon: string; label: string }> = {
@@ -14,7 +15,7 @@ const RESULT_META: Record<PlayResult, { icon: string; label: string }> = {
   destroyed: { icon: 'close', label: 'Destroyed' },
 };
 
-export function PlayPanel({ placed }: PlayPanelProps) {
+export function PlayPanel({ placed, board }: PlayPanelProps) {
   const [outcome, setOutcome] = useState<PlayOutcome | null>(null);
   const [shown, setShown] = useState(0);
   const [running, setRunning] = useState(false);
@@ -36,7 +37,7 @@ export function PlayPanel({ placed }: PlayPanelProps) {
 
   function run() {
     clearTimers();
-    const next = simulateDesign(placed);
+    const next = simulateDesign(placed, board);
     setOutcome(next);
     setShown(0);
     setRunning(true);

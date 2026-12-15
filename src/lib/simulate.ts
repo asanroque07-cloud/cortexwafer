@@ -1,7 +1,7 @@
 import { getDef } from '../data/catalog';
 import { findOverlaps } from './layout';
 import { detectFamily } from './rules';
-import type { PlacedComponent } from '../types';
+import type { BoardConfig, PlacedComponent } from '../types';
 
 export type PlayResult = 'success' | 'error' | 'short' | 'destroyed';
 export type StepStatus = 'ok' | 'warn' | 'fail' | 'info';
@@ -22,7 +22,7 @@ export interface PlayOutcome {
 
 const LOADS = ['relay', 'motor_driver', 'servo', 'amp_speaker'];
 
-export function simulateDesign(placed: PlacedComponent[]): PlayOutcome {
+export function simulateDesign(placed: PlacedComponent[], board: BoardConfig): PlayOutcome {
   const types = placed.map((p) => p.type).filter((t) => Boolean(getDef(t)));
   const has = (id: string) => types.includes(id);
 
@@ -37,7 +37,7 @@ export function simulateDesign(placed: PlacedComponent[]): PlayOutcome {
   }
 
   const family = detectFamily(types);
-  const overlaps = findOverlaps(placed);
+  const overlaps = findOverlaps(placed, board);
   const loads = LOADS.filter(has);
   const hasCpu = has('cpu');
   const hasBrain = has('esp32') || has('sbc');
